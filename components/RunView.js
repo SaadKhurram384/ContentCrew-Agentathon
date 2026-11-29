@@ -8,7 +8,7 @@ import { initialState, reduce } from "@/lib/run-state";
 import { isSavedId, loadBusinessOnce } from "@/lib/businesses";
 import ReplayBar from "@/components/ReplayBar";
 import { REPLAY_ID, playEvents, validReplay } from "@/lib/replay";
-import { loadSavedOnce, parseRuns, saveRun, snapshotHistory } from "@/lib/history";
+import { loadSavedOnce, parseRuns, releaseSaved, saveRun, snapshotHistory } from "@/lib/history";
 import { renderSlides, shrinkImage } from "@/lib/slides";
 import { saveZip } from "@/lib/download";
 import { cleanList, cleanPlan, readPlanHandoff } from "@/lib/plan";
@@ -72,7 +72,10 @@ export default function RunView() {
   const loadId = runParam || newId;
   // localStorage only exists in the browser: the server render sees null and shows the loading line.
   const picked = useSyncExternalStore(noSubscribe, () => (!runParam && bizId ? loadBusinessOnce(bizId) : false), () => null); // false = not found
-  const saved = useSyncExternalStore(noSubscribe, () => (loadId ? loadSavedOnce(loadId) : null), () => null); // an earlier run; false = not found
+  // An earlier run; false = not found. The page that starts a new run (?new=) keeps "not saved yet" until it is left.
+  const saved = useSyncExternalStore(noSubscribe, () => (loadId ? loadSavedOnce(loadId, { freezeMissing: !runParam }) : null), () => null);
+  // Leaving the page (or opening another week in it) gives the remembered copy back, so the next visit reads what was saved since.
+  useEffect(() => () => { if (loadId) releaseSaved(loadId); }, [loadId]);
   const [replay, setReplay] = useState(null); // the recording once loaded; false = missing or unreadable
   const business = useMemo(() => {
     if (replayId) return replayId === "bad" || replay === false ? null : replay === null ? undefined : replay.business;

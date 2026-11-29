@@ -1,6 +1,6 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { saveRun, listRuns, getRun, deleteRun, clearRuns, toStorable, summarize, loadSavedOnce, parseRuns, MAX_RUNS, HISTORY_KEY } from "../lib/history.js";
+import { saveRun, listRuns, getRun, deleteRun, clearRuns, toStorable, summarize, loadSavedOnce, releaseSaved, parseRuns, MAX_RUNS, HISTORY_KEY } from "../lib/history.js";
 import { initialState, reduce } from "../lib/run-state.js";
 
 // A tiny localStorage stand-in. `limit` is the biggest value it will accept, to act like a full browser store.
@@ -123,4 +123,33 @@ test("opening a saved run restores the page state, and a run saved mid-way shows
   assert.equal(s.usd, 0.5);
   assert.deepEqual(s.busy, {});
   assert.equal(reduce(initialState(), { t: "load", state: state() }).status, "done");
+});
+
+// The bug behind "Continue this week" saying "That saved week was not found": the run page read the new run's id before the run
+// was saved, remembered "missing", and a later visit to the same id in the same browser session was told the same.
+test("a week that was not saved yet when its own page opened is found by the next page that asks for it", () => {
+  const r = run();
+  assert.equal(loadSavedOnce(r.id, { freezeMissing: true }), false); // the page that starts the run: nothing saved yet
+  saveRun(r); // its autosave lands
+  assert.equal(loadSavedOnce(r.id, { freezeMissing: true }), false, "the page that is creating the run does not flip into 'an earlier run'");
+  const opened = loadSavedOnce(r.id); // "Continue this week" opens the same id from another page
+  assert.ok(opened, "the saved week is found");
+  assert.equal(opened.id, r.id);
+});
+
+test("an unknown id is reported as missing without being remembered, so a later save is seen", () => {
+  assert.equal(loadSavedOnce("later"), false);
+  saveRun(run({ id: "later" }));
+  assert.equal(loadSavedOnce("later").id, "later");
+});
+
+test("leaving the page gives the remembered week back, so the next visit sees what was saved in between", () => {
+  const r = run();
+  saveRun(r);
+  const first = loadSavedOnce(r.id);
+  assert.equal(first.counts.posts, 2);
+  saveRun({ ...r, state: state({ posts: [post()] }) }); // the person kept working, and the page autosaved
+  assert.equal(loadSavedOnce(r.id), first, "while the page is open it keeps the copy it started with");
+  releaseSaved(r.id); // the page is left
+  assert.equal(loadSavedOnce(r.id).counts.posts, 1, "the next visit reads the latest save, not a stale copy");
 });

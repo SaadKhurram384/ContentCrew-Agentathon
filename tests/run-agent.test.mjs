@@ -91,3 +91,43 @@ test("an empty reply is reported as empty, with the reason the model stopped", a
   await assert.rejects(runAgent(def(), {}, { llm, onEvent: (e) => events.push(e) }), /empty reply \(it stopped because: length\)/);
   assert.ok(events.some((e) => e.t === "step" && /fixing/.test(e.text)));
 });
+
+test("the final error says how the bad answer began, so a refusal can be told from a cut-off", async () => {
+  const { llm } = scripted([{ text: "I would first analyse the post, then" }, { text: "Let me think about the central message of" }]);
+  await assert.rejects(runAgent(def(), {}, { llm }), /usable answer: .*The reply began: "Let me think about the central message of"/);
+});
+
+test("a reply that was cut off at the token limit gets twice the room on the second try", async () => {
+  const seen = [];
+  const replies = [{ text: "Analysis of the post...", stopReason: "max_tokens" }, { text: '{"answer":"ok"}' }];
+  const adapter = {
+    provider: "fake",
+    models: { reasoning: "m" },
+    start: () => ({ messages: [] }),
+    async step(_state, opts) {
+      seen.push(opts.maxTokens);
+      return { stopReason: "end_turn", toolCalls: [], text: "", ...replies.shift(), usage: { model: "m", inputTokens: 1, outputTokens: 1, usd: 0 } };
+    },
+    addToolResults() {},
+  };
+  const out = await runAgent(def({ maxTokens: 1000 }), {}, { llm: { primary: adapter, backup: null } });
+  assert.equal(out.output.answer, "ok");
+  assert.deepEqual(seen, [1000, 2000]);
+});
+
+test("a reply that was not cut off is retried with the same limit", async () => {
+  const seen = [];
+  const replies = [{ text: "no json" }, { text: '{"answer":"ok"}' }];
+  const adapter = {
+    provider: "fake",
+    models: { reasoning: "m" },
+    start: () => ({ messages: [] }),
+    async step(_state, opts) {
+      seen.push(opts.maxTokens);
+      return { stopReason: "end_turn", toolCalls: [], text: "", ...replies.shift(), usage: { model: "m", inputTokens: 1, outputTokens: 1, usd: 0 } };
+    },
+    addToolResults() {},
+  };
+  await runAgent(def({ maxTokens: 1000 }), {}, { llm: { primary: adapter, backup: null } });
+  assert.deepEqual(seen, [1000, 1000]);
+});
