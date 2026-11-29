@@ -45,6 +45,14 @@ Why the orchestrator is in the browser: each agent call is its own short server 
 
 A replay is a recorded week: the crew's events with their timing, plus the Designer's output for each post, saved as `public/replays/<id>.json` by `scripts/record-replay.mjs`. The run page (`/app/run?replay=<id>`) loads that one static file and feeds the events through the same reducer a live run uses, with the waiting compressed and a speed control. It calls no model and no API route, it is never saved to the person's weeks, and actions that would need a model (ask the Critic again, rewrite, make a picture) are switched off. "Make visuals" plays back the recorded design. This lets a judge always see a complete run, instantly, even when live models are busy or the budget is paused.
 
+## The first screen
+
+`app/page.js` shows `components/HomeHero.js`: the animated Crew ring logo (`components/Logo.js`, also `app/icon.svg` for the browser tab), the name, and **Start creating**. The first time, that button slides up `components/IntroSlides.js`, six cards whose words live in `lib/intro-content.js` (a test keeps each card short). The sixth and last card is the demo: it embeds a small player that feeds the recorded replay through the same reducer a live run uses, so the demo plays inside the card with no model call, and pins "Open the app" and "Watch a full week" in the footer. A returning visitor (flag `crew.intro.seen.v1` in local storage) goes straight to the app from Start creating. The demo link appears nowhere else in the app; a test enforces that.
+
+## The brand logo
+
+A business can have a logo, uploaded in the business form. The browser shrinks it to a small PNG (transparency kept, at most about 150 KB) and keeps it with the business in local storage. `drawSlide` in `lib/slides.js` stamps it on a corner of every carousel slide, picture card and branded card, on a light badge by default, and moves titles and the cover's swipe hint out of its way (`lib/logo.js` holds the geometry). The logo is never sent to a model (`withoutLogo` strips it from every agent request), and saved weeks do not each carry a copy: they pick up the business's current logo when opened, so changing the logo or its corner updates the slides of earlier weeks too.
+
 ## What each part guarantees
 
 - **Keys** are read only on the server from environment variables. No `NEXT_PUBLIC_` key exists. Errors and `/api/health` never contain a key.
@@ -66,7 +74,7 @@ A replay is a recorded week: the crew's events with their timing, plus the Desig
 | `lib/llm.js` | Provider clients, retries, fallback, free mode |
 | `lib/slides.js`, `lib/images.js` | Carousel drawing and picture providers |
 | `components/` | The screens (dashboard, plan form, run view, idea bank, review cards) |
-| `tests/` | 208 tests with fake models and storage; no test calls a real model |
+| `tests/` | 245 tests with fake models and storage; no test calls a real model |
 | `scripts/` | `predeploy` (publish checks), `smoke` (live checks), `check-llm`, `run-crew` |
 
 ## Tests and checks

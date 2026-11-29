@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useId, useState } from "react";
 import { renderSlides } from "@/lib/slides";
+import { logoKey } from "@/lib/logo";
 import { saveDataUrl, saveZip } from "@/lib/download";
 import { postText } from "@/lib/post-text";
 import { MAX_PROMPT, NO_TEXT, promptProblem } from "@/lib/image-rules";
@@ -93,7 +94,7 @@ export default function Visuals({ item, business, making, picturing, onCreate, o
   // A picture post shows its card only once a picture was made or the branded card was chosen; until then, just the prompt.
   const showCard = Boolean(v) && (!isPicturePost || v.heroSource !== "none");
   const [rendered, setRendered] = useState({ key: "", slides: [], error: "" });
-  const key = showCard ? `${JSON.stringify(item.post)}|${item.format}|${v.createdAt}|${v.heroSource}|${v.pictureAt || 0}` : "";
+  const key = showCard ? `${JSON.stringify(item.post)}|${item.format}|${v.createdAt}|${v.heroSource}|${v.pictureAt || 0}|${logoKey(business?.logo)}` : "";
 
   // Slides are drawn from the post's own text, so editing the post changes them. Drawing happens in the browser, no model call.
   useEffect(() => {

@@ -3,6 +3,7 @@ import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { getSample } from "@/lib/samples";
+import { readLogoFile } from "@/lib/logo";
 import { BLANK_FORM, MAX_BUSINESSES, duplicateBusiness, fromForm, parseBusinesses, saveBusiness, snapshotBusinesses, subscribeBusinesses, toForm } from "@/lib/businesses";
 
 const input = "w-full rounded-lg border border-line bg-surface p-2 text-sm";
@@ -32,6 +33,21 @@ function Form({ existing }) {
     setForm({ ...form, [k]: e.target.value });
     if (errors[k]) setErrors({ ...errors, [k]: undefined });
   };
+
+  // The chosen picture is shrunk in the browser and kept with the form until the business is saved.
+  const pickLogo = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // choosing the same file again must work
+    if (!file) return;
+    try {
+      const logo = await readLogoFile(file);
+      setForm((f) => ({ ...f, logo }));
+      setErrors((er) => ({ ...er, logo: undefined }));
+    } catch (err) {
+      setErrors((er) => ({ ...er, logo: err.message }));
+    }
+  };
+  const removeLogo = () => setForm((f) => ({ ...f, logo: null }));
 
   const save = (thenRun) => (e) => {
     e.preventDefault();
@@ -87,6 +103,49 @@ function Form({ existing }) {
           ))}
         </div>
         {errors.colors ? <p role="alert" className="mt-1 text-xs text-bad">{errors.colors}</p> : null}
+      </fieldset>
+
+      <fieldset>
+        <legend className="text-sm font-medium">Logo <span className="font-normal text-muted">(optional)</span></legend>
+        <p className="text-xs text-muted">Added to a corner of every slide and picture the crew makes. It stays in this browser and is never sent to the AI agents. Use a made-up or public logo.</p>
+        <div className="mt-2 flex flex-wrap items-start gap-4">
+          <div className={`flex h-24 w-40 items-center justify-center rounded-lg border border-line ${form.logo && form.logo_badge ? "bg-white" : "bg-code"}`}>
+            {form.logo ? (
+              // a data URL kept in this browser: there is nothing for the image optimizer to do
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={form.logo.src} alt="Your logo" className="max-h-20 max-w-36 object-contain" />
+            ) : (
+              <span className="text-xs text-muted">No logo yet</span>
+            )}
+          </div>
+          <div className="space-y-2">
+            <input id="logo-file" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={pickLogo} aria-label="Upload a logo" className="block text-sm file:mr-3 file:cursor-pointer file:rounded-lg file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:text-sm file:text-fg" />
+            <p className="text-xs text-muted">PNG, JPG, WebP or SVG, under 3 MB. A transparent PNG works best.</p>
+            {form.logo ? <button type="button" onClick={removeLogo} className="rounded-lg border border-line px-3 py-1 text-sm hover:bg-code">Remove the logo</button> : null}
+          </div>
+        </div>
+        {form.logo ? (
+          <div className="mt-3 flex flex-wrap items-end gap-4">
+            <label className="text-sm">Corner
+              <select value={form.logo_corner} onChange={set("logo_corner")} className={`${input} mt-1`}>
+                <option value="bottom-right">Bottom right</option>
+                <option value="bottom-left">Bottom left</option>
+              </select>
+            </label>
+            <label className="text-sm">Size
+              <select value={form.logo_size} onChange={set("logo_size")} className={`${input} mt-1`}>
+                <option value="small">Small</option>
+                <option value="medium">Medium</option>
+                <option value="large">Large</option>
+              </select>
+            </label>
+            <label className="flex items-center gap-2 pb-2 text-sm">
+              <input type="checkbox" checked={form.logo_badge} onChange={(e) => setForm({ ...form, logo_badge: e.target.checked })} className="h-4 w-4 accent-[var(--accent)]" />
+              Light badge behind it
+            </label>
+          </div>
+        ) : null}
+        {errors.logo ? <p role="alert" className="mt-1 text-xs text-bad">{errors.logo}</p> : null}
       </fieldset>
 
       <fieldset>

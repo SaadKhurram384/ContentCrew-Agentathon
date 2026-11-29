@@ -1,10 +1,9 @@
 "use client";
 import Link from "next/link";
-import { ArrowRight, CirclePlus, Plus } from "lucide-react";
+import { ArrowRight, CalendarRange, CirclePlus, ClipboardCheck, Plus, Send } from "lucide-react";
 import { SAMPLE_BUSINESSES } from "@/lib/samples";
 import { useBanks, useRuns, useSavedBusinesses } from "@/lib/hooks";
 import { bankStats } from "@/lib/idea-bank";
-import { REPLAYS } from "@/lib/replay";
 import { dashboardAction, nextStep, parseIso, runWeek, runsFor, weekLabel, weekStatus } from "@/lib/weeks";
 
 const BTN = "inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm no-underline";
@@ -28,15 +27,22 @@ function Card({ business, runs, bank }) {
   const latest = action.latest;
   const planHref = `/app/plan?biz=${business.id}`;
   const state = stateOf(action);
+  const tint = tintFor(business.id);
   const ideas = bankStats(bank);
   const c = latest?.counts || {};
   const pct = c.posts ? Math.round(((c.approved || 0) / c.posts) * 100) : 0;
   return (
-    <li className="flex flex-col rounded-xl border border-line bg-surface p-4">
+    <li className="lift relative flex flex-col overflow-hidden rounded-xl border border-line bg-surface p-4" style={{ "--c": tint.bar }}>
+      <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1" style={{ background: `linear-gradient(90deg, ${tint.bar}, color-mix(in srgb, ${tint.bar} 35%, var(--logo-pink)))` }} />
       <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h3 className="font-display text-lg font-medium leading-tight">{business.name}</h3>
-          <p className="mt-0.5 text-xs text-muted">{business.tagline || business.kind}</p>
+        <div className="flex min-w-0 items-start gap-3">
+          <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl font-display text-lg font-semibold text-white" style={{ background: tint.bar }}>
+            {String(business.name || "?").trim().charAt(0).toUpperCase()}
+          </span>
+          <div className="min-w-0">
+            <h3 className="font-display text-lg font-medium leading-tight">{business.name}</h3>
+            <p className="mt-0.5 text-xs text-muted">{business.tagline || business.kind}</p>
+          </div>
         </div>
         <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${state.cls}`}>{state.text}</span>
       </div>
@@ -80,11 +86,24 @@ function Card({ business, runs, bank }) {
 // Businesses that were worked on most recently come first.
 const lastTouched = (runs, id) => runsFor(runs, id).reduce((m, r) => Math.max(m, r.updatedAt || 0), 0);
 
-function Metric({ label, value }) {
+// The six logo colours: `bar` is the exact logo colour (fills, stripes), `ink` the brighter shade of it that reads as text.
+const PALETTE = [
+  { bar: "var(--logo-teal)", ink: "var(--writer)" },
+  { bar: "var(--logo-blue)", ink: "var(--planner)" },
+  { bar: "var(--logo-purple)", ink: "var(--researcher)" },
+  { bar: "var(--logo-amber)", ink: "var(--strategist)" },
+  { bar: "var(--logo-coral)", ink: "var(--critic)" },
+  { bar: "var(--logo-pink)", ink: "var(--designer)" },
+];
+// A business keeps the same colour: it comes from its id.
+const tintFor = (id) => PALETTE[[...String(id)].reduce((n, c) => n + c.charCodeAt(0), 0) % PALETTE.length];
+
+function Metric({ label, value, tint, Icon }) {
   return (
-    <div className="rounded-xl bg-code px-4 py-3">
+    <div className="lift relative overflow-hidden rounded-xl border border-line px-4 py-3" style={{ "--c": tint.bar, background: `color-mix(in srgb, ${tint.bar} 18%, var(--surface))`, borderTop: `3px solid ${tint.bar}` }}>
+      <span className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-lg text-white" style={{ background: tint.bar }}><Icon size={16} aria-hidden="true" /></span>
       <p className="text-xs text-muted">{label}</p>
-      <p className="font-display text-3xl font-medium leading-tight">{value}</p>
+      <p className="font-display text-3xl font-medium leading-tight" style={{ color: tint.ink }}>{value}</p>
     </div>
   );
 }
@@ -117,18 +136,10 @@ export default function Dashboard() {
       </div>
 
       <div className="mt-5 grid gap-3 sm:grid-cols-3">
-        <Metric label="Posts to review" value={toReview} />
-        <Metric label="Ready to post" value={toPost} />
-        <Metric label="Weeks this month" value={thisMonth} />
+        <Metric label="Posts to review" value={toReview} tint={PALETTE[4]} Icon={ClipboardCheck} />
+        <Metric label="Ready to post" value={toPost} tint={PALETTE[0]} Icon={Send} />
+        <Metric label="Weeks this month" value={thisMonth} tint={PALETTE[2]} Icon={CalendarRange} />
       </div>
-
-      <section className="mt-6 rounded-xl border border-line bg-surface-2 p-4" aria-label="Replays">
-        <p className="font-medium">See a finished week first</p>
-        <p className="mt-0.5 text-sm text-muted">A replay plays back a recorded run: every agent, tool call and hand-off, then the posts to review. It is instant and uses no model.</p>
-        <ul className="mt-3 flex flex-wrap gap-2">
-          {REPLAYS.map((r) => <li key={r.id}><Link href={`/app/run?replay=${r.id}`} className={SECONDARY} title={r.blurb}>Watch: {r.title}</Link></li>)}
-        </ul>
-      </section>
 
       <section className="mt-8" aria-labelledby="mine-title">
         <h2 id="mine-title" className="font-display text-xl font-medium">{mine.length ? "Your businesses" : "Start with your business"}</h2>

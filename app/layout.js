@@ -1,6 +1,5 @@
 import { Inter, Space_Grotesk, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
-import IntroSlides from "@/components/IntroSlides";
 
 const body = Inter({ variable: "--font-body", subsets: ["latin"] });
 const heading = Space_Grotesk({ variable: "--font-heading", subsets: ["latin"], weight: ["500", "600"] });
@@ -17,7 +16,6 @@ export default function RootLayout({ children }) {
     <html lang="en" className={`${body.variable} ${heading.variable} ${code.variable} h-full antialiased`}>
       <body className="min-h-full">
         {children}
-        <IntroSlides />
       </body>
     </html>
   );

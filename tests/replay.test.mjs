@@ -104,3 +104,39 @@ for (const entry of REPLAYS) {
     posts.forEach((_, i) => assert.ok(replay.designs?.[String(i)]?.visuals, `a recorded design for post ${i}`));
   });
 }
+
+import { replaySummary } from "../lib/replay.js";
+import { AGENT_LABELS } from "../lib/run-state.js";
+
+test("the intro's mini player can draw a replay as it plays: agents, the latest lines, and the posts so far", () => {
+  const replay = JSON.parse(readFileSync(new URL("../public/replays/ironleaf-free.json", import.meta.url), "utf8"));
+  let state = reduce(initialState(), { t: "start", week: replay.week });
+  const empty = replaySummary(state, AGENT_LABELS);
+  assert.equal(empty.done, false);
+  assert.deepEqual(empty.agents.map((a) => a[0]), ["planner", "researcher", "strategist", "writer", "critic", "designer"]);
+  assert.ok(empty.agents.every(([, s]) => s === "waiting"));
+  let sawLines = false;
+  let sawWorking = false;
+  for (const { ev: e } of replay.events) {
+    state = reduce(state, e);
+    const s = replaySummary(state, AGENT_LABELS);
+    assert.ok(s.lines.length <= 4);
+    if (s.lines.length) sawLines = true;
+    if (s.agents.some(([, st]) => st === "working")) sawWorking = true;
+  }
+  assert.ok(sawLines && sawWorking, "the player has something to show while it plays");
+  const end = replaySummary(state, AGENT_LABELS);
+  assert.equal(end.done, true);
+  assert.ok(end.posts.length >= 1 && end.posts.every((p) => p.hook && p.platform), "every post shows a hook");
+  assert.ok(end.tokens > 1000);
+  assert.ok(end.lines.every((l) => !/undefined/.test(l)), "labels are real names");
+});
+
+test("playback can be slowed below normal speed (the intro's player runs at half speed)", async () => {
+  const waits = [];
+  await playEvents({ events: [{ at: 0, ev: ev("a") }, { at: 1000, ev: ev("b") }], dispatch: () => {}, speed: () => 0.5, sleep: async (ms) => waits.push(ms) });
+  assert.deepEqual(waits, [120, 400]); // 60 / 0.5 and 200 / 0.5
+  const tiny = [];
+  await playEvents({ events: [{ at: 0, ev: ev("a") }], dispatch: () => {}, speed: () => 0, sleep: async (ms) => tiny.push(ms) });
+  assert.equal(tiny[0], 600, "a speed of 0 is treated as the slowest allowed, never as a stop or a division by zero");
+});

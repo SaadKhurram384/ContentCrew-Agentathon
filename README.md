@@ -8,14 +8,15 @@ Built for the SSI Agent-A-Thon 2026 by one person. All businesses in the app are
 
 ## What it does
 
-0. **A 5-screen intro** opens on a first visit (skip any time; reopen it from the landing page footer).
+0. **The home page** greets you with the Crew ring logo and **Start creating**. The first time, six short visual cards slide up (the problem, the value, how the six agents work, safety, the road ahead, and a last card that plays the recorded demo week right there). After that, Start creating goes straight to the app, and "Watch the intro" brings the cards back.
 1. **Tell the crew about a business once** (or try a sample business).
 2. **Build an idea bank** once: the crew researches the audience and makes about 40 post ideas.
 3. **Each week, plan it**: choose how many LinkedIn and Instagram posts, optionally a focus ("we are launching a winter blend"), and pick the ideas from your bank or run fresh research.
-4. **Or watch a replay first**: a recorded week plays back instantly with no model call (the dashboard and the landing page link to it).
+4. **Or watch a replay first**: a recorded week plays back with no model call. It is offered only on the intro's last card ("Watch a full week").
 5. **Watch the crew work**: a live trace shows every agent, tool call and hand-off.
-6. **Review every post**: approve, edit, reject with a reason, or ask the Brand Critic to look again. Mark posts as posted.
-7. **Download** the approved posts as a ZIP with pictures and carousel slides.
+6. **Add your logo** (optional, in the business form): it is stamped on a corner of every slide and picture, on a light badge if you like.
+7. **Review every post**: approve, edit, reject with a reason, or ask the Brand Critic to look again. Mark posts as posted.
+8. **Download** the approved posts as a ZIP with pictures and carousel slides.
 
 The agents: **Planner**, **Researcher** (web search and page reading), **Strategist** (idea bank), **Writer**, **Brand Critic** (sends weak drafts back, at most twice), **Designer** (hashtags, picture prompt, slides). Details are in [docs/architecture.md](docs/architecture.md).
 
@@ -38,7 +39,7 @@ npm run dev                    # http://localhost:3000
 | Command | What it does |
 |---|---|
 | `npm run dev` / `build` / `start` | Develop, build, serve |
-| `npm test` | 208 tests, with fake models and storage (no real model is called) |
+| `npm test` | 245 tests, with fake models and storage (no real model is called) |
 | `npm run lint` | ESLint |
 | `npm run check:llm` | Tests which LiteLLM wire format and tool calls work with your key |
 | `npm run predeploy -- --full` | Secret scan, ignore rules, template check, lint, tests, build |

@@ -7,10 +7,10 @@ import ModeToggle from "@/components/ModeToggle";
 
 // Which sidebar item a page belongs to: the journey pages (business, plan, run) sit under the dashboard.
 const ITEMS = [
-  { href: "/app", label: "Dashboard", Icon: LayoutDashboard, match: (p) => p === "/app" || /^\/app\/(business|plan|run)(\/|$)/.test(p) },
-  { href: "/app/businesses", label: "Businesses", Icon: Store, match: (p) => p.startsWith("/app/businesses") },
-  { href: "/app/history", label: "All weeks", Icon: CalendarDays, match: (p) => p.startsWith("/app/history") },
-  { href: "/app/agents", label: "The crew", Icon: Users, match: (p) => p.startsWith("/app/agents") },
+  { href: "/app", label: "Dashboard", Icon: LayoutDashboard, tint: "var(--logo-teal)", ink: "var(--writer)", match: (p) => p === "/app" || /^\/app\/(business|plan|run)(\/|$)/.test(p) },
+  { href: "/app/businesses", label: "Businesses", Icon: Store, tint: "var(--logo-blue)", ink: "var(--planner)", match: (p) => p.startsWith("/app/businesses") },
+  { href: "/app/history", label: "All weeks", Icon: CalendarDays, tint: "var(--logo-purple)", ink: "var(--researcher)", match: (p) => p.startsWith("/app/history") },
+  { href: "/app/agents", label: "The crew", Icon: Users, tint: "var(--logo-pink)", ink: "var(--designer)", match: (p) => p.startsWith("/app/agents") },
 ];
 
 function NavLink({ item, active, row }) {
@@ -18,9 +18,10 @@ function NavLink({ item, active, row }) {
     <Link
       href={item.href}
       aria-current={active ? "page" : undefined}
-      className={`inline-flex min-h-9 items-center gap-2.5 whitespace-nowrap rounded-lg px-2.5 text-sm no-underline ${row ? "" : "w-full"} ${active ? "bg-accent-soft font-medium text-accent" : "text-muted hover:bg-code hover:text-fg"}`}
+      style={{ "--c": item.tint }}
+      className={`inline-flex min-h-9 items-center gap-2.5 whitespace-nowrap rounded-lg px-2.5 text-sm no-underline transition-colors ${row ? "" : "w-full"} ${active ? "bg-[color-mix(in_srgb,var(--c)_26%,transparent)] font-medium text-fg shadow-[inset_3px_0_0_var(--c)]" : "text-muted hover:bg-[color-mix(in_srgb,var(--c)_14%,transparent)] hover:text-fg"}`}
     >
-      <item.Icon size={17} strokeWidth={1.75} aria-hidden="true" />
+      <item.Icon size={17} strokeWidth={2} aria-hidden="true" style={{ color: item.ink }} />
       {item.label}
     </Link>
   );

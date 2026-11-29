@@ -5,7 +5,8 @@ import { Check, Download } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { runCrew, reviseWithFeedback, reviewPost, makeVisuals, generatePicture } from "@/lib/orchestrator";
 import { initialState, reduce } from "@/lib/run-state";
-import { isSavedId, loadBusinessOnce } from "@/lib/businesses";
+import { isSavedId, loadBusinessOnce, withCurrentLogo } from "@/lib/businesses";
+import { withoutLogo } from "@/lib/logo";
 import ReplayBar from "@/components/ReplayBar";
 import { REPLAY_ID, playEvents, validReplay } from "@/lib/replay";
 import { loadSavedOnce, parseRuns, releaseSaved, saveRun, snapshotHistory } from "@/lib/history";
@@ -79,7 +80,7 @@ export default function RunView() {
   const [replay, setReplay] = useState(null); // the recording once loaded; false = missing or unreadable
   const business = useMemo(() => {
     if (replayId) return replayId === "bad" || replay === false ? null : replay === null ? undefined : replay.business;
-    if (saved) return saved.business;
+    if (saved) return withCurrentLogo(saved.business); // a saved week picks up the business's current logo
     if (runParam) return saved === null ? undefined : null;
     return picked === null ? undefined : picked || null;
   }, [picked, runParam, saved, replayId, replay]); // undefined = still looking, null = not found
@@ -196,7 +197,7 @@ export default function RunView() {
       const res = await fetch("/api/check", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ business, platform: item.platform, format: item.format, post: draft }),
+        body: JSON.stringify({ business: withoutLogo(business), platform: item.platform, format: item.format, post: draft }),
       });
       const out = await res.json();
       if (!res.ok) throw new Error(out.error || "The check failed.");
