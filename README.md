@@ -1,36 +1,62 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Content Crew
 
-## Getting Started
+A crew of six Claude agents that plans, researches, writes, checks and designs a week of LinkedIn and Instagram posts for a small business. A person approves every post. Nothing is posted for you.
 
-First, run the development server:
+Built for the SSI Agent-A-Thon 2026 by one person. All businesses in the app are made up; the crew researches public web pages only.
+
+**Live app:** see the submission (the production Vercel address).
+
+## What it does
+
+0. **A 5-screen intro** opens on a first visit (skip any time; reopen it from the landing page footer).
+1. **Tell the crew about a business once** (or try a sample business).
+2. **Build an idea bank** once: the crew researches the audience and makes about 40 post ideas.
+3. **Each week, plan it**: choose how many LinkedIn and Instagram posts, optionally a focus ("we are launching a winter blend"), and pick the ideas from your bank or run fresh research.
+4. **Or watch a replay first**: a recorded week plays back instantly with no model call (the dashboard and the landing page link to it).
+5. **Watch the crew work**: a live trace shows every agent, tool call and hand-off.
+6. **Review every post**: approve, edit, reject with a reason, or ask the Brand Critic to look again. Mark posts as posted.
+7. **Download** the approved posts as a ZIP with pictures and carousel slides.
+
+The agents: **Planner**, **Researcher** (web search and page reading), **Strategist** (idea bank), **Writer**, **Brand Critic** (sends weak drafts back, at most twice), **Designer** (hashtags, picture prompt, slides). Details are in [docs/architecture.md](docs/architecture.md).
+
+## Run it yourself
+
+Needs Node 24.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local     # then fill in the keys you have
+npm run dev                    # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- **Free mode** (header switch) runs everything on free Gemini models and needs only `GEMINI_API_KEY`. No Claude cost.
+- **Claude mode** needs `LITELLM_API_KEY` and `LITELLM_BASE_URL` (the Agent-A-Thon gateway). Agents call Claude only through it.
+- Keys live only in `.env.local` (git-ignored) or in the host's environment variables. See `.env.example` for every setting.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command | What it does |
+|---|---|
+| `npm run dev` / `build` / `start` | Develop, build, serve |
+| `npm test` | 208 tests, with fake models and storage (no real model is called) |
+| `npm run lint` | ESLint |
+| `npm run check:llm` | Tests which LiteLLM wire format and tool calls work with your key |
+| `npm run predeploy -- --full` | Secret scan, ignore rules, template check, lint, tests, build |
+| `npm run smoke -- <url>` | Checks a running copy (no model call) |
+| `node scripts/record-replay.mjs <sample> <id>` | Records a week as a replay file in `public/replays/` (free mode by default) |
 
-## Learn More
+## Keeping the budget safe
 
-To learn more about Next.js, take a look at the following resources:
+The Claude key has a fixed budget that also has to cover judging, so the server protects it: a per-visitor hourly allowance, a guard that pauses Claude runs when less than a reserve is left on the key, a kill switch (`LIVE_RUNS=off`), and a separate allowance for free mode. See `lib/limits.js` and [docs/deployment.md](docs/deployment.md).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Deploying
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+[docs/deployment.md](docs/deployment.md) is the step-by-step guide: GitHub, Vercel, environment variables, private-window check, firewall rule, rollback.
 
-## Deploy on Vercel
+## Data and privacy
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+There is no database. Businesses, weeks and idea banks are saved in the browser's local storage and never leave it, except as the text sent to the agents during a run. Use made-up or public data only.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Project layout
+
+`app/` pages and API routes, `components/` screens, `lib/` the crew, tools, limits and storage, `prompts/` the agent prompts as documents, `tests/`, `scripts/`, `docs/`, `plans/`.

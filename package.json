@@ -2,21 +2,34 @@
   "name": "content-crew",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --test \"tests/**/*.test.mjs\"",
+    "check:llm": "node --env-file=.env.local scripts/check-llm.mjs",
+    "predeploy": "node scripts/predeploy.mjs",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "jszip": "^3.10.2",
+    "lucide-react": "^1.83.0",
     "next": "16.4.6",
+    "openai": "^7.65.0",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3"
-  }
+  },
+  "type": "module"
 }
